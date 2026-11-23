@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_mayan_credit_manager" model="res.groups">
+        <field name="name">Mayan: gestión de crédito</field>
+        <field name="category_id" ref="base.module_category_accounting_accounting"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Puede ver el estado, motivo y saldo del crédito y autorizar un desbloqueo hasta la siguiente revisión programada.</field>
+    </record>
+    <record id="mayan_partner_credit_company_rule" model="ir.rule">
+        <field name="name">Crédito Mayan: compañías permitidas</field>
+        <field name="model_id" ref="model_mayan_partner_credit"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

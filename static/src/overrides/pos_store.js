@@ -11,20 +11,23 @@ patch(PosStore.prototype, {
         if (!partner || !order.lines.some((line) => line.qty > 0)) {
             return true;
         }
-        let message;
+        let blocked;
         try {
             // Do not queue this check or reuse a cached result when disconnected.
             if (this.data.network.offline) {
                 throw new Error("offline");
             }
-            message = await this.data.call("account.move", "get_last_invoice", [
+            blocked = await this.data.call("res.partner", "get_mayan_credit_status", [
                 partner.id,
                 this.config.id,
             ]);
+            if (typeof blocked !== "boolean") {
+                throw new Error("Invalid credit status");
+            }
         } catch {
             this.dialog.add(AlertDialog, {
                 title: _t("No se pudo verificar el crédito"),
-                body: _t("Compruebe la conexión y vuelva a intentar. Se necesita consultar las facturas antes de continuar."),
+                body: _t("Compruebe la conexión y vuelva a intentar. Se necesita consultar el estado de crédito antes de continuar."),
             });
             return false;
         }
@@ -32,10 +35,10 @@ patch(PosStore.prototype, {
         if (order.get_partner()?.id !== partner.id) {
             return this.checkMayanCredit(order);
         }
-        if (message) {
+        if (blocked) {
             this.dialog.add(AlertDialog, {
                 title: _t("Crédito bloqueado"),
-                body: message,
+                body: _t("Este cliente tiene el crédito bloqueado. Consulte al personal autorizado."),
             });
             return false;
         }

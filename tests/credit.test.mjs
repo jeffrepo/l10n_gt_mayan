@@ -47,7 +47,7 @@ function runtime() {
     return context;
 }
 
-function fixture({ message = false, qty = [1], partner = { id: 7 }, offline = false } = {}) {
+function fixture({ blocked = false, qty = [1], partner = { id: 7 }, offline = false } = {}) {
     const ctx = runtime();
     const order = {
         partner, id: "local-order", state: "draft",
@@ -65,7 +65,7 @@ function fixture({ message = false, qty = [1], partner = { id: 7 }, offline = fa
     pos.calls = [];
     pos.data = {
         network: { offline },
-        call: async (...args) => { pos.calls.push(args); return message; },
+        call: async (...args) => { pos.calls.push(args); return blocked; },
     };
     pos.env = { services: { pos } };
     pos.showScreen = (name) => { pos.screen = name; };
@@ -82,7 +82,7 @@ function fixture({ message = false, qty = [1], partner = { id: 7 }, offline = fa
 
 for (const action of ["pay", "prepare", "submit", "validate", "finalize", "terminal"]) {
     test(`overdue customer blocks ${action}`, async () => {
-        const { pos, order, payment } = fixture({ message: "Saldo pendiente de septiembre" });
+        const { pos, order, payment } = fixture({ blocked: true });
         if (action === "pay") await pos.pay();
         if (action === "prepare") await pos.sendOrderInPreparation(order);
         if (action === "submit") await pos.sendOrderInPreparationUpdateLastChange(order);
@@ -94,8 +94,8 @@ for (const action of ["pay", "prepare", "submit", "validate", "finalize", "termi
         assert.equal(payment.finalized, undefined);
         assert.equal(payment.terminalStarted, undefined);
         assert.equal(pos.dialogs[0].title, "Crédito bloqueado");
-        assert.equal(pos.calls[0][0], "account.move");
-        assert.equal(pos.calls[0][1], "get_last_invoice");
+        assert.equal(pos.calls[0][0], "res.partner");
+        assert.equal(pos.calls[0][1], "get_mayan_credit_status");
         assert.deepEqual(Array.from(pos.calls[0][2]), [7, 3]);
     });
 }
@@ -127,8 +127,8 @@ test("RPC failures cannot authorize a sale", async () => {
     assert.equal(pos.dialogs[0].title, "No se pudo verificar el crédito");
 });
 
-test("payment immediately unlocks the next attempt, without reopening POS", async () => {
-    const { pos } = fixture({ message: "Pendiente" });
+test("authorized release immediately unlocks the next attempt, without reopening POS", async () => {
+    const { pos } = fixture({ blocked: true });
     await pos.pay();
     assert.equal(pos.screen, undefined);
     pos.data.call = async () => false;
@@ -137,14 +137,14 @@ test("payment immediately unlocks the next attempt, without reopening POS", asyn
 });
 
 test("pure refunds remain possible for blocked customers", async () => {
-    const { pos, payment } = fixture({ message: "Pendiente", qty: [-1, -2] });
+    const { pos, payment } = fixture({ blocked: true, qty: [-1, -2] });
     await payment.validateOrder();
     assert.equal(payment.finalized, true);
     assert.equal(pos.calls.length, 0);
 });
 
 test("mixed sale and refund still checks credit", async () => {
-    const { pos, payment } = fixture({ message: "Pendiente", qty: [-10, 1] });
+    const { pos, payment } = fixture({ blocked: true, qty: [-10, 1] });
     await payment.validateOrder();
     assert.equal(payment.finalized, undefined);
     assert.equal(pos.dialogs[0].title, "Crédito bloqueado");
@@ -158,7 +158,7 @@ test("anonymous sales keep standard behavior", async () => {
 });
 
 test("kitchen cancellations do not require credit clearance", async () => {
-    const { pos, order } = fixture({ message: "Pendiente" });
+    const { pos, order } = fixture({ blocked: true });
     await pos.sendOrderInPreparationUpdateLastChange(order, true);
     assert.equal(order.prepared, true);
     assert.equal(pos.calls.length, 0);
@@ -173,12 +173,12 @@ test("customer changed during request is checked again", async () => {
             order.partner = { id: 8 };
             return false;
         }
-        return "Cliente 8 bloqueado";
+        return true;
     };
     await pos.pay();
     assert.equal(calls, 2);
     assert.equal(pos.screen, undefined);
-    assert.equal(pos.dialogs[0].body, "Cliente 8 bloqueado");
+    assert.equal(pos.dialogs[0].body, "Este cliente tiene el crédito bloqueado. Consulte al personal autorizado.");
 });
 
 test("switching the current order while checking does not pay another order", async () => {
@@ -189,7 +189,7 @@ test("switching the current order while checking does not pay another order", as
 });
 
 test("customer selected by native order validation is checked before finalizing", async () => {
-    const { pos, order, payment } = fixture({ partner: null, message: "Pendiente" });
+    const { pos, order, payment } = fixture({ partner: null, blocked: true });
     payment._isOrderValid = async () => { order.partner = { id: 7 }; return true; };
     await payment.validateOrder();
     assert.equal(payment.finalized, undefined);
@@ -225,3 +225,19 @@ for (const action of ["_finalizeValidation", "sendPaymentRequest"]) {
         assert.equal(payment.terminalStarted, undefined);
     });
 }
+
+for (const response of [undefined, null, "false", { blocked: false }]) {
+    test(`invalid stored credit response ${JSON.stringify(response)} cannot authorize a sale`, async () => {
+        const { pos } = fixture();
+        pos.data.call = async () => response;
+        await pos.pay();
+        assert.equal(pos.screen, undefined);
+        assert.equal(pos.dialogs[0].title, "No se pudo verificar el crédito");
+    });
+}
+
+test("POS receives no restricted balance or invoice details", async () => {
+    const { pos } = fixture({ blocked: true });
+    await pos.pay();
+    assert.equal(pos.dialogs[0].body, "Este cliente tiene el crédito bloqueado. Consulte al personal autorizado.");
+});

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_mayan_credit" model="ir.ui.view">
+        <field name="name">res.partner.form.mayan.credit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="inside">
+                <page name="mayan_credit" string="Crédito Mayan" groups="l10n_gt_mayan.group_mayan_credit_manager">
+                    <field name="mayan_credit_currency_id" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="mayan_credit_blocked"/>
+                            <field name="mayan_credit_overdue_amount"/>
+                            <field name="mayan_credit_checked_at"/>
+                        </group>
+                        <group>
+                            <field name="mayan_credit_manually_released"/>
+                            <field name="mayan_credit_released_by"/>
+                            <field name="mayan_credit_released_at"/>
+                            <field name="mayan_credit_release_until" invisible="not mayan_credit_manually_released"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="mayan_credit_reason"/>
+                    </group>
+                    <button name="action_mayan_release_credit" type="object"
+                            string="Desbloquear crédito" class="btn-primary"
+                            groups="l10n_gt_mayan.group_mayan_credit_manager"
+                            invisible="not mayan_credit_blocked"
+                            confirm="El socio podrá comprar hasta la siguiente revisión automática. Si conserva deuda fuera de plazo, volverá a quedar bloqueado."/>
+                    <p class="text-muted mt-3">Estado de la compañía seleccionada, compartido con los contactos del mismo cliente comercial. Se revisa a las 12:00 p. m. y 11:59 p. m., hora de Guatemala. El saldo corresponde a las facturas fuera del plazo mensual en la última revisión.</p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
