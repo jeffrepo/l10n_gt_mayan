@@ -11,6 +11,22 @@ patch(PosStore.prototype, {
         if (!partner || !order.lines.some((line) => line.qty > 0)) {
             return true;
         }
+        const allowed = await this.checkMayanPartnerCredit(
+            partner,
+            () => order.get_partner()?.id === partner.id
+        );
+        // The customer can change while the request is in flight.
+        if (order.get_partner()?.id !== partner.id) {
+            return this.checkMayanCredit(order);
+        }
+        return allowed;
+    },
+
+    async checkMayanPartnerCredit(partner, isCurrent = () => true) {
+        // Selection must check the candidate even before products are added.
+        if (!partner) {
+            return isCurrent();
+        }
         let blocked;
         try {
             // Do not queue this check or reuse a cached result when disconnected.
@@ -25,15 +41,17 @@ patch(PosStore.prototype, {
                 throw new Error("Invalid credit status");
             }
         } catch {
+            if (!isCurrent()) {
+                return false;
+            }
             this.dialog.add(AlertDialog, {
                 title: _t("No se pudo verificar el crédito"),
                 body: _t("Compruebe la conexión y vuelva a intentar. Se necesita consultar el estado de crédito antes de continuar."),
             });
             return false;
         }
-        // The customer can change while the request is in flight.
-        if (order.get_partner()?.id !== partner.id) {
-            return this.checkMayanCredit(order);
+        if (!isCurrent()) {
+            return false;
         }
         if (blocked) {
             this.dialog.add(AlertDialog, {

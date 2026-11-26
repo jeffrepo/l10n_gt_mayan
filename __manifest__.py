@@ -2,7 +2,7 @@
 {
     "name": "Mayan - Control de crédito y permisos del POS",
     "summary": "Bloqueo de ventas por facturas pendientes al cierre del mes de pago",
-    "version": "18.0.2.0.0",
+    "version": "18.0.2.1.0",
     "author": "SISPAV",
     "website": "https://www.sispav.com",
     "category": "Sales/Point Of Sale",
@@ -18,6 +18,8 @@
     "assets": {
         "point_of_sale._assets_pos": [
             "l10n_gt_mayan/static/src/overrides/pos_store.js",
+            "l10n_gt_mayan/static/src/overrides/partner_list.js",
+            "l10n_gt_mayan/static/src/overrides/product_screen.js",
             "l10n_gt_mayan/static/src/overrides/payment_screen.js",
             "l10n_gt_mayan/static/src/overrides/order_summary.js",
         ],

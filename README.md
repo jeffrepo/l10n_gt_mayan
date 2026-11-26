@@ -1,6 +1,6 @@
 # Mayan: crédito y permisos del POS — Odoo 18
 
-Módulo `l10n_gt_mayan`, rama `18.0`, versión `18.0.2.0.0`.
+Módulo `l10n_gt_mayan`, rama `18.0`, versión `18.0.2.1.0`.
 
 ## Estado de crédito en la ficha del cliente
 
@@ -96,6 +96,8 @@ en la moneda de la compañía; el detalle muestra cada factura en su moneda orig
 
 El POS **solo consulta el campo de bloqueo guardado**, sin volver a buscar facturas:
 
+- Al seleccionar al cliente desde la lista, incluso con el pedido vacío.
+- Al identificar al cliente mediante su código de barras.
 - Al enviar la comanda.
 - Al pulsar **Pagar**.
 - Antes de solicitar un pago electrónico.
@@ -107,7 +109,15 @@ aunque el motivo o el saldo pendiente todavía existan por un desbloqueo autoriz
 Los cajeros reciben un aviso genérico y la decisión de bloqueo, sin facturas,
 importes, motivo financiero ni datos de la persona que autorizó el desbloqueo.
 
+Si el cliente está bloqueado, se muestra el aviso y no se asigna al pedido. La lista
+permanece abierta para elegir otro cliente y se conserva el cliente anterior.
+La misma comprobación se aplica después de crear o editar un contacto desde la lista.
+No se cargan saldos ni motivos financieros en el listado de clientes.
+
 Se consulta el estado en cada intento para reconocer cambios sin reiniciar el POS.
+Un desbloqueo autorizado permite seleccionarlo en el siguiente intento. Una respuesta
+atrasada no puede asignar un cliente después de cerrar el selector, cambiar de pedido
+o seleccionar otro cliente.
 La consulta requiere conexión; una respuesta inválida o un error no autoriza la
 venta. El endpoint antiguo `account.move.get_last_invoice` también consulta el
 estado guardado, para que una pestaña anterior no vuelva a bloquear por facturas.
@@ -174,6 +184,11 @@ Antes de usarlo en producción, comprobar en la base de pruebas:
 5. El cajero solo ve el aviso genérico, sin importes ni detalles de facturas.
 6. Se mantienen los bloqueos de comanda, cobro, terminal y confirmación del servidor.
 7. El servidor procesa todos los lotes, incluso con más de 250 socios.
+8. Con un pedido vacío, intentar seleccionar un socio bloqueado desde la lista y
+   mediante su código de barras: no debe asignarse. Desbloquearlo y volver a intentar:
+   debe poder seleccionarse sin reiniciar el POS.
+9. Durante una consulta lenta, cerrar el selector o cambiar de cliente: la respuesta
+   anterior no debe modificar el pedido.
 
 Referencias oficiales:
 
