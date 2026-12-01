@@ -2,6 +2,8 @@
 
 Run tests/test_credit_odoo.py in Odoo for real ACL, company and ORM validation.
 """
+import ast
+import csv
 import importlib.util
 import sys
 import unittest
@@ -427,6 +429,30 @@ class PermissionTests(unittest.TestCase):
 
     def test_employee_permission_still_loaded(self):
         self.assertIn('allow_delete_line',modules['hr_employee'].HrEmployee()._load_pos_data_fields(3))
+
+
+class ModuleDataTests(unittest.TestCase):
+    def test_manifest_loads_credit_acl_into_access_model_after_its_group(self):
+        manifest = ast.literal_eval((ROOT / '__manifest__.py').read_text())
+        acl_files = [name for name in manifest['data'] if name.endswith('.csv')]
+        self.assertTrue(acl_files, 'El manifiesto debe cargar los permisos de crédito.')
+        credit_rules = []
+        for name in acl_files:
+            # Odoo 18 tools.convert.convert_csv_import selects the target
+            # model from the basename, not from the CSV's model_id column.
+            target_model = Path(name).stem.split('-')[0]
+            self.assertEqual(target_model, 'ir.model.access', name)
+            self.assertLess(manifest['data'].index('security/credit_security.xml'),
+                            manifest['data'].index(name))
+            with (ROOT / name).open(newline='') as source:
+                credit_rules.extend(csv.DictReader(source))
+        self.assertEqual(credit_rules, [{
+            'id': 'access_mayan_partner_credit_manager',
+            'name': 'Crédito Mayan: lectura autorizada',
+            'model_id:id': 'model_mayan_partner_credit',
+            'group_id:id': 'l10n_gt_mayan.group_mayan_credit_manager',
+            'perm_read': '1', 'perm_write': '0', 'perm_create': '0', 'perm_unlink': '0',
+        }])
 
 
 class ScheduleTests(unittest.TestCase):

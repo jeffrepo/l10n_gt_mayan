@@ -1,2 +1,2 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_l10n_gt_mayan_l10n_gt_mayan,l10n_gt_mayan.l10n_gt_mayan,model_l10n_gt_mayan_l10n_gt_mayan,base.group_user,1,1,1,1
+access_mayan_partner_credit_manager,Crédito Mayan: lectura autorizada,model_mayan_partner_credit,l10n_gt_mayan.group_mayan_credit_manager,1,0,0,0

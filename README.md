@@ -1,6 +1,6 @@
 # Mayan: crédito y permisos del POS — Odoo 18
 
-Módulo `l10n_gt_mayan`, rama `18.0`, versión `18.0.2.1.0`.
+Módulo `l10n_gt_mayan`, rama `18.0`, versión `18.0.2.1.1`.
 
 ## Estado de crédito en la ficha del cliente
 
@@ -130,6 +130,12 @@ El control aplica a cualquier forma de pago, no solo al método «a crédito».
 El permiso existente **Permitir eliminar línea** para empleados se mantiene.
 
 ## Instalación y actualización
+
+La versión `18.0.2.1.1` corrige el error de carga `KeyError: 'credit_access'`.
+Odoo determina el modelo destino de una importación CSV por el nombre del
+archivo; los permisos ahora se cargan desde `security/ir.model.access.csv`,
+después del grupo de crédito. Se conserva el mismo identificador del permiso
+y el acceso de solo lectura para **Mayan: gestión de crédito**.
 
 1. Actualizar el submódulo `l10n_gt_mayan` del repositorio padre a este commit de la
    rama `18.0`. Cambiar únicamente la rama en `.gitmodules` no cambia el commit.
